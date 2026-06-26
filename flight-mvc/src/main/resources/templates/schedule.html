@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>항공 스케줄 MCP 서버</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+</head>
+<body class="bg-light">
+<div class="container py-5">
+    <h1 class="mb-2">항공 스케줄 MCP 서버</h1>
+    <p class="text-muted mb-4">Spring AI + MCP 학습 프로젝트</p>
+
+    <div class="row g-3 mb-5">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">자연어 검색</h5>
+                    <p class="card-text text-muted">자연어로 항공편을 검색합니다. Coordinator 방식과 A2A 방식을 비교할 수 있습니다.</p>
+                    <a href="/nl-search" class="btn btn-primary">이동</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">MCP API 테스트</h5>
+                    <p class="card-text text-muted">항공편, 공항, 항공사 정보를 직접 조회합니다.</p>
+                    <a href="/mcp-test" class="btn btn-primary">이동</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="mb-3">API 엔드포인트</h5>
+    <table class="table table-bordered table-sm bg-white">
+        <thead class="table-light">
+            <tr><th>Method</th><th>URL</th><th>설명</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>POST</td><td>/api/nl-search/search</td><td>자연어 검색 (Coordinator)</td></tr>
+            <tr><td>POST</td><td>/api/nl-search/search/a2a</td><td>자연어 검색 (A2A)</td></tr>
+            <tr><td>GET</td><td>/api/mcp/flights/search</td><td>항공편 검색</td></tr>
+            <tr><td>GET</td><td>/api/mcp/flights/search/time</td><td>시간 필터 검색</td></tr>
+            <tr><td>GET</td><td>/api/mcp/flights/search/price</td><td>가격 필터 검색</td></tr>
+            <tr><td>GET</td><td>/api/mcp/airports</td><td>전체 공항 목록</td></tr>
+            <tr><td>GET</td><td>/api/mcp/airports/code</td><td>공항 코드 조회</td></tr>
+            <tr><td>GET</td><td>/api/mcp/airlines</td><td>전체 항공사 목록</td></tr>
+            <tr><td>GET</td><td>/api/mcp/airlines/id</td><td>항공사 ID 조회</td></tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

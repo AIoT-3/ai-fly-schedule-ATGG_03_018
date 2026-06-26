@@ -1,0 +1,40 @@
+
+spring:
+  application:
+    name: flight-mvc
+  ai:
+    ollama:
+      base-url: http://localhost:11434
+      chat:
+        options:
+          model: llama3.1
+    google:
+      genai:
+        api-key: AQ.Ab8RN6LOmNqPF0oZSsiKsZ3kTS0GtQOh7eGjJ-2nRYbcvS6zvA
+        chat:
+          options:
+            model: gemini-2.5-flash
+    mcp:
+      client:
+        enabled: true
+        sse:
+          connections:
+            flight-mcp:
+              url: http://localhost:9100/sse
+              lazy-initialization: true
+
+    retry:
+      max-attempts: 1
+
+server:
+  port: 8080
+
+
+logging:
+  level:
+    org.springframework.ai: DEBUG
+    com.nhnacademy: DEBUG
+
+mcp:
+  server:
+    url: http://localhost:9100

@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: flight-mcp-server
+  ai:
+    mcp:
+      server:
+        enabled: true
+        name: flight-mcp
+        version: 1.0.0
+
+
+server:
+  port: 9100
+
+fly:
+  base_url: http://apis.data.go.kr/1613000
+  schedule_url: /DmstcFlightNvgInfo/GetFlightOpratInfoList
+  airport_url: /DmstcFlightNvgInfo/GetArprtList
+  airline_url: /DmstcFlightNvgInfo/GetAirmanList
+  service_key: oqWzAGWsxHR/cre4r5C2TJD0qw9ldrsGzxIAnDQRIvb31Gt6m/EDMUhczdZ5gIFINhj/QBbAVRTnFuTnBMOJyw==

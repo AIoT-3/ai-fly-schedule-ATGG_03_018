@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>MCP API 테스트</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-primary mb-4">
+    <div class="container">
+        <span class="navbar-brand">MCP API 테스트</span>
+        <a href="/" class="btn btn-outline-light btn-sm">홈</a>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- 항공편 검색 -->
+    <div class="card mb-4">
+        <div class="card-header"><strong>항공편 검색</strong></div>
+        <div class="card-body">
+            <div class="row g-2 mb-2">
+                <div class="col-md-3">
+                    <input type="text" id="departure" class="form-control" placeholder="출발 (예: 광주)">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" id="arrival" class="form-control" placeholder="도착 (예: 제주)">
+                </div>
+                <div class="col-md-3">
+                    <input type="text" id="date" class="form-control" placeholder="날짜 (예: 내일)">
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100" onclick="searchFlights()">검색</button>
+                </div>
+            </div>
+            <hr class="my-2">
+            <p class="text-muted small mb-2">추가 필터 (선택)</p>
+            <div class="row g-2 mb-2">
+                <div class="col-md-3">
+                    <input type="text" id="afterTime" class="form-control form-control-sm" placeholder="시간 이후 (예: 14:00)">
+                </div>
+                <div class="col-md-3">
+                    <input type="number" id="minPrice" class="form-control form-control-sm" placeholder="최소 가격">
+                </div>
+                <div class="col-md-3">
+                    <input type="number" id="maxPrice" class="form-control form-control-sm" placeholder="최대 가격">
+                </div>
+            </div>
+            <div id="flightResult"></div>
+        </div>
+    </div>
+
+    <!-- 공항 정보 -->
+    <div class="card mb-4">
+        <div class="card-header"><strong>공항 정보</strong></div>
+        <div class="card-body">
+            <div class="row g-2 mb-2">
+                <div class="col-md-3">
+                    <input type="text" id="airportName" class="form-control" placeholder="공항명 (코드 조회용)">
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-primary" onclick="getAirportList()">전체 목록</button>
+                    <button class="btn btn-outline-primary ms-1" onclick="getAirportCode()">코드 조회</button>
+                </div>
+            </div>
+            <div id="airportResult"></div>
+        </div>
+    </div>
+
+    <!-- 항공사 정보 -->
+    <div class="card mb-4">
+        <div class="card-header"><strong>항공사 정보</strong></div>
+        <div class="card-body">
+            <div class="row g-2 mb-2">
+                <div class="col-md-3">
+                    <input type="text" id="airlineName" class="form-control" placeholder="항공사명 (ID 조회용)">
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-primary" onclick="getAirlineList()">전체 목록</button>
+                    <button class="btn btn-outline-primary ms-1" onclick="getAirlineId()">ID 조회</button>
+                </div>
+            </div>
+            <div id="airlineResult"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    async function searchFlights() {
+        const departure = document.getElementById('departure').value;
+        const arrival = document.getElementById('arrival').value;
+        const date = document.getElementById('date').value || '내일';
+        const afterTime = document.getElementById('afterTime').value;
+        const minPrice = document.getElementById('minPrice').value;
+        const maxPrice = document.getElementById('maxPrice').value;
+
+        let url = `/api/mcp/flights/search?departure=${encodeURIComponent(departure)}&arrival=${encodeURIComponent(arrival)}&date=${encodeURIComponent(date)}`;
+        if (afterTime) url = `/api/mcp/flights/search/time?departure=${encodeURIComponent(departure)}&arrival=${encodeURIComponent(arrival)}&date=${encodeURIComponent(date)}&afterTime=${encodeURIComponent(afterTime)}`;
+        if (minPrice || maxPrice) {
+            url = `/api/mcp/flights/search/price?departure=${encodeURIComponent(departure)}&arrival=${encodeURIComponent(arrival)}&date=${encodeURIComponent(date)}`;
+            if (minPrice) url += `&minPrice=${minPrice}`;
+            if (maxPrice) url += `&maxPrice=${maxPrice}`;
+        }
+
+        const data = await fetchJson(url);
+        const el = document.getElementById('flightResult');
+
+        if (!data || Object.keys(data).length === 0) {
+            el.innerHTML = '<p class="text-muted">검색 결과가 없습니다.</p>';
+            return;
+        }
+
+        let html = '';
+        for (const [airline, flights] of Object.entries(data)) {
+            html += `<h6 class="mt-3">${airline} (${flights.length}편)</h6>`;
+            html += '<table class="table table-sm table-bordered"><thead class="table-light"><tr><th>편명</th><th>출발</th><th>도착</th><th>이코노미</th></tr></thead><tbody>';
+            for (const f of flights) {
+                const dep = f.depPlandTime ? f.depPlandTime.substring(8, 10) + ':' + f.depPlandTime.substring(10, 12) : '';
+                const arr = f.arrPlandTime ? f.arrPlandTime.substring(8, 10) + ':' + f.arrPlandTime.substring(10, 12) : '';
+                html += `<tr><td>${f.vihicleId}</td><td>${dep}</td><td>${arr}</td><td>${Number(f.economyCharge).toLocaleString()}원</td></tr>`;
+            }
+            html += '</tbody></table>';
+        }
+        el.innerHTML = html;
+    }
+
+    async function getAirportList() {
+        const data = await fetchJson('/api/mcp/airports');
+        renderList('airportResult', data, a => `${a.airportName} (${a.airportId})`);
+    }
+
+    async function getAirportCode() {
+        const name = document.getElementById('airportName').value;
+        if (!name) return alert('공항명을 입력하세요.');
+        const data = await fetchJson(`/api/mcp/airports/code?airportName=${encodeURIComponent(name)}`);
+        document.getElementById('airportResult').innerHTML = data
+            ? `<span class="badge bg-success">${data.airportName} : ${data.airportId}</span>`
+            : '<span class="text-muted">결과 없음</span>';
+    }
+
+    async function getAirlineList() {
+        const data = await fetchJson('/api/mcp/airlines');
+        renderList('airlineResult', data, a => `${a.airlineName} (${a.airlineId})`);
+    }
+
+    async function getAirlineId() {
+        const name = document.getElementById('airlineName').value;
+        if (!name) return alert('항공사명을 입력하세요.');
+        const data = await fetchJson(`/api/mcp/airlines/id?airlineName=${encodeURIComponent(name)}`);
+        document.getElementById('airlineResult').innerHTML = data
+            ? `<span class="badge bg-success">${data.airlineName} : ${data.airlineId}</span>`
+            : '<span class="text-muted">결과 없음</span>';
+    }
+
+    function renderList(elId, items, labelFn) {
+        if (!items || items.length === 0) {
+            document.getElementById(elId).innerHTML = '<p class="text-muted">결과 없음</p>';
+            return;
+        }
+        const badges = items.map(i => `<span class="badge bg-secondary me-1 mb-1">${labelFn(i)}</span>`).join('');
+        document.getElementById(elId).innerHTML = `<div class="mt-2">${badges}</div>`;
+    }
+
+    async function fetchJson(url) {
+        try {
+            const res = await fetch(url);
+            return await res.json();
+        } catch (e) {
+            alert('오류: ' + e.message);
+            return null;
+        }
+    }
+</script>
+</body>
+</html>
