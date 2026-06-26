@@ -21,7 +21,6 @@ spring:
           connections:
             flight-mcp:
               url: http://localhost:9100/sse
-              lazy-initialization: true
 
     retry:
       max-attempts: 1

@@ -1,19 +1,8 @@
 spring:
   ai:
-    google:
-      genai:
-        api-key: test-api-key
-        chat:
-          options:
-            model: gemini-2.5-flash
-    ollama:
-      base-url: http://localhost:11434
-      chat:
-        options:
-          model: qwen2.5:7b
     mcp:
       client:
-        enabled: false   # 테스트 시 MCP 서버 연결 시도 방지
+        enabled: false   # @WebMvcTest 슬라이스에서 MCP 서버 연결 시도 방지
 
 mcp:
   server:
