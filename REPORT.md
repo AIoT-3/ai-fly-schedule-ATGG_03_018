@@ -43,7 +43,7 @@ MCP (루트 멀티모듈)
        │
        ▼
 [flight-mcp-server :9100]
-  @Tool 3개 (공항목록 / 항공사목록 / 항공편스케줄)
+  @McpTool 3개 (공항목록 / 항공사목록 / 항공편스케줄)
        │
        ▼
 [공공데이터포털 API]
@@ -60,7 +60,7 @@ MCP 프로토콜을 통해 항공편 데이터를 AI 툴로 노출하는 서버.
 
 #### 핵심 컴포넌트
 
-**`@Tool` 어노테이션 기반 도구 3종**
+**`@McpTool` 어노테이션 기반 도구 3종**
 
 | 클래스 | 툴 이름 | 설명 |
 |---|---|---|
@@ -69,18 +69,18 @@ MCP 프로토콜을 통해 항공편 데이터를 AI 툴로 노출하는 서버.
 | `FlightScheduleTool` | `search_flight_schedule` | 항공편 스케줄 검색 |
 
 ```java
-@Tool(description = "출발 공항 아이디, 도착 공항 아이디, 날짜로 국내 항공편 스케줄을 검색합니다.")
+@McpTool(description = "출발 공항 아이디, 도착 공항 아이디, 날짜로 국내 항공편 스케줄을 검색합니다.")
 public List<FlyScheduleDto> searchFlightSchedule(
-        @ToolParam(description = "출발 공항 아이디") String depAirportId,
-        @ToolParam(description = "도착 공항 아이디") String arrAirportId,
-        @ToolParam(description = "출발 날짜 yyyyMMdd 형식") String depPlandTime) {
+        @McpToolParam(description = "출발 공항 아이디") String depAirportId,
+        @McpToolParam(description = "도착 공항 아이디") String arrAirportId,
+        @McpToolParam(description = "출발 날짜 yyyyMMdd 형식") String depPlandTime) {
     return flyClient.getFlyScheduleList(depAirportId, arrAirportId, depPlandTime);
 }
 ```
 
-**`McpServerConfig`**
+**자동 툴 등록 (어노테이션 스캐너)**
 
-3개 툴을 `ToolCallbackProvider`로 묶어 SSE 엔드포인트(`/sse`)로 노출. `flight-mvc`의 MCP 클라이언트가 이 엔드포인트에 연결하여 툴 목록을 가져간다.
+별도 설정 클래스 없이, `spring-ai-starter-mcp-server-webmvc`에 포함된 MCP 어노테이션 스캐너가 `@McpTool`이 붙은 메서드를 자동으로 찾아 SSE 엔드포인트(`/sse`)로 노출한다. `flight-mvc`의 MCP 클라이언트가 이 엔드포인트에 연결하여 툴 목록을 가져간다. (기존에는 `McpServerConfig`가 `MethodToolCallbackProvider`로 수동 등록했으나, 범용 `@Tool` 대신 MCP 전용 `@McpTool`로 전환하며 제거했다.)
 
 **`FlyClient`**
 
@@ -324,7 +324,6 @@ flight-mvc/src/main/java/com/nhnacademy/flightmvc/
 
 flight-mcp-server/src/main/java/com/nhnacademy/flightmcp/
 ├── config/
-│   ├── McpServerConfig.java           # @Tool 3개를 SSE로 노출
 │   └── RestClientConfig.java          # 공공API 호출용 RestClient
 ├── tool/
 │   ├── AirportListTool.java           # get_airport_list 툴
@@ -342,8 +341,10 @@ flight-mcp-server/src/main/java/com/nhnacademy/flightmcp/
 ## 8. 배운 점
 
 ### MCP 프로토콜
-- `@Tool` 어노테이션만으로 Java 메서드를 AI 에이전트가 호출 가능한 도구로 등록할 수 있다.
+- `@Tool`(`org.springframework.ai.tool.annotation`)은 ChatClient에도 쓸 수 있는 범용 툴 어노테이션이고, `@McpTool`(`org.springaicommunity.mcp.annotation`)은 MCP 서버 전용이다. `spring-ai-starter-mcp-server-webmvc`를 쓰면 `@McpTool`이 transitive 의존성으로 함께 들어온다.
+- `@McpTool` 붙은 메서드는 Spring AI의 MCP 어노테이션 스캐너가 자동으로 감지해 등록하므로, `@Tool` 방식처럼 `ToolCallbackProvider` 빈을 수동으로 조립하는 설정 클래스가 필요 없다.
 - MCP 서버는 SSE(`/sse`) 엔드포인트를 통해 툴 목록을 제공하고, 클라이언트가 연결하여 툴을 실행한다.
+- 소스 파일을 삭제한 뒤에는 `mvn clean`이 필요하다 — `target/classes`에 남은 옛 `.class`가 그대로 로드되어 존재하지 않는 빈을 찾다가 기동에 실패할 수 있다.
 
 ### Coordinator vs A2A 트레이드오프
 - Coordinator는 흐름이 예측 가능하고 토큰을 아낄 수 있지만, 로직 변경 시 코드 수정이 필요하다.

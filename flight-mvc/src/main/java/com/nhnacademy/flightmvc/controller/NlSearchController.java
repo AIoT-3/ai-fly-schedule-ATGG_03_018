@@ -70,9 +70,12 @@ public class NlSearchController {
      */
     @PostMapping("/search/a2a")
     public Map<String, Object> searchByA2A(@RequestBody SearchRequest request) {
+        // AI가 MCP 툴콜까지 알아서 처리해서 완성된 항공편 리스트를 바로 받음
         List<FlyScheduleDto> flights = flightAgentService.chat(request.message(), request.model());
+        // 항공사명을 key로 항공편들을 그룹핑
         Map<String, List<FlyScheduleDto>> grouped = flights.stream()
                 .collect(Collectors.groupingBy(FlyScheduleDto::airlineName));
+        // Coordinator와 달리 추출 파라미터를 자바가 모르므로 data만 반환
         return Map.of(
                 "success", true,
                 "data", grouped

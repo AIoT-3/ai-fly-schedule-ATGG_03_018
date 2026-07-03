@@ -22,6 +22,7 @@ import java.util.Map;
 @Service
 public class FlightAgentService {
 
+
     private final Map<String, ChatClient> clientMap;
 
     public FlightAgentService(@Qualifier("agentChatClient") ChatClient geminiClient,
@@ -37,11 +38,14 @@ public class FlightAgentService {
      * @return 항공편 목록
      */
     public List<FlyScheduleDto> chat(String userMessage, String provider) {
+        // "내일", "모레" 같은 상대 날짜를 AI가 계산할 수 있도록 오늘 날짜를 yyyyMMdd로 준비
         String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        // provider가 null이거나 맵에 없는 값이면 기본값 "gemini" 사용
         ChatClient client = clientMap.getOrDefault(
                 provider == null ? "gemini" : provider.toLowerCase(), clientMap.get("gemini"));
 
         return client.prompt()
+                // 시스템 프롬프트: AI에게 역할 + "언제 MCP 툴(search_flight_schedule)을 호출할지"까지 절차로 지시
                 .system("""
                         당신은 국내 항공편 검색 도우미입니다.
                         오늘 날짜는 %s입니다.
@@ -53,8 +57,13 @@ public class FlightAgentService {
                         2. 정확히 일치하는 airportId로 search_flight_schedule을 호출한다.
                         3. 툴 호출 결과를 설명 없이 JSON 배열로만 반환한다.
                         """.formatted(today, AirportConstants.AIRPORT_CODE_TEXT))
+                // 사용자가 입력한 자연어 문장 그대로 전달
                 .user(userMessage)
+                // 실제 AI 호출. client는 agentChatClient라서 MCP 툴이 바인딩되어 있어
+                // 필요하면 AI가 스스로 search_flight_schedule 툴을 호출해 데이터를 받아옴
                 .call()
+                // AI 최종 응답(JSON 배열)을 List<FlyScheduleDto>로 파싱
+                // List<T> 같은 제네릭 타입은 .class로 못 쓰므로 ParameterizedTypeReference 사용
                 .entity(new ParameterizedTypeReference<List<FlyScheduleDto>>() {});
     }
 }

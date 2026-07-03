@@ -14,7 +14,7 @@ import java.time.format.DateTimeFormatter;
  * 자연어에서 항공편 검색 파라미터(출발·도착 공항 코드, 날짜)를 추출하는 NLP 서비스.
  *
  * <p>{@link AirportConstants}의 공항 코드 목록과 오늘 날짜를 프롬프트에 포함하여 LLM에 전달하고,
- * 응답을 {@link FlightQueryDto}로 파싱해 반환한다. HTTP 호출 없이 상수 기반으로 동작한다.
+ * 응답을 {@link FlightQueryDto}로 파싱해 반환한다.
  */
 @Slf4j
 @Service

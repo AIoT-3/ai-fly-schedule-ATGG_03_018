@@ -51,9 +51,12 @@ public class McpFlightService {
      * @param date      날짜 ({@code yyyyMMdd} 또는 {@code 오늘}/{@code 내일}/{@code 모레})
      */
     public List<FlyScheduleDto> searchFlights(String departure, String arrival, String date) {
+        // 이름→코드 변환에 쓸 전체 공항 목록을 먼저 조회
         List<AirPortDto> airports = mcpServerClient.getAirportList();
+        // 출발/도착 입력값(이름 또는 코드)을 실제 공항 코드로 변환
         String depId = resolveAirportId(departure, airports);
         String arrId = resolveAirportId(arrival, airports);
+        // 코드 + yyyyMMdd 날짜로 실제 MCP 서버 API 호출
         return mcpServerClient.getFlightList(depId, arrId, parseDate(date));
     }
 
@@ -66,6 +69,7 @@ public class McpFlightService {
      * @param depPlandTime 출발 날짜 {@code yyyyMMdd} (예: {@code 20260627})
      */
     public List<FlyScheduleDto> searchFlightsByIds(String depAirportId, String arrAirportId, String depPlandTime) {
+        // Coordinator 방식 전용: AI가 이미 코드/날짜 형식으로 뽑아준 값이라 변환 없이 그대로 전달
         return mcpServerClient.getFlightList(depAirportId, arrAirportId, depPlandTime);
     }
 
@@ -75,15 +79,20 @@ public class McpFlightService {
      * @param afterTime 기준 시각 ({@code HH:mm} 또는 {@code HHmm}, {@code null}이면 전체 반환)
      */
     public List<FlyScheduleDto> searchFlightsByTime(String departure, String arrival, String date, String afterTime) {
+        // 우선 이름 해석 + 날짜 변환까지 포함된 기본 검색으로 전체 항공편을 받아옴
         List<FlyScheduleDto> flights = searchFlights(departure, arrival, date);
+        // 시간 필터가 없으면 전체 그대로 반환
         if (afterTime == null || afterTime.isBlank()) return flights;
+        // "HH:mm" → "HHmm" 형태로 통일 (콜론 제거)
         String timeDigits = afterTime.replace(":", "");
         return flights.stream()
                 .filter(f -> {
                     String dep = f.depPlandTime();
                     if (dep != null && dep.length() >= 4) {
+                        // 출발시각 문자열 뒤 4자리(HHmm)만 잘라서 기준 시각과 문자열 비교
                         return dep.substring(dep.length() - 4).compareTo(timeDigits) >= 0;
                     }
+                    // 출발시각 값이 비정상이면 필터링하지 않고 통과시킴
                     return true;
                 })
                 .toList();
@@ -100,10 +109,12 @@ public class McpFlightService {
         return searchFlights(departure, arrival, date).stream()
                 .filter(f -> {
                     try {
+                        // 이코노미 요금(문자열)을 숫자로 변환해 범위 비교
                         int price = Integer.parseInt(f.economyCharge());
                         return (minPrice == null || price >= minPrice)
                                 && (maxPrice == null || price <= maxPrice);
                     } catch (NumberFormatException e) {
+                        // 요금 값이 숫자가 아니면 필터링하지 않고 통과시킴
                         return true;
                     }
                 })
@@ -118,6 +129,7 @@ public class McpFlightService {
      */
     public AirPortDto findAirportByName(String airportName) {
         return mcpServerClient.getAirportList().stream()
+                // 공항명이 입력값을 포함하거나, 입력값이 공항명을 포함하면 매치 (양방향 부분 일치)
                 .filter(a -> a.airportName().contains(airportName) || airportName.contains(a.airportName()))
                 .findFirst()
                 .orElse(null);
@@ -131,6 +143,7 @@ public class McpFlightService {
      */
     public AirLineDto findAirlineByName(String airlineName) {
         return mcpServerClient.getAirlineList().stream()
+                // 항공사명 양방향 부분 일치 (findAirportByName과 동일한 패턴)
                 .filter(a -> a.airlineName().contains(airlineName) || airlineName.contains(a.airlineName()))
                 .findFirst()
                 .orElse(null);
@@ -149,6 +162,7 @@ public class McpFlightService {
             case "오늘" -> today.format(fmt);
             case "내일" -> today.plusDays(1).format(fmt);
             case "모레" -> today.plusDays(2).format(fmt);
+            // "오늘/내일/모레"가 아니면 숫자만 남기고 나머지 문자 제거 (예: "2026-06-27" → "20260627")
             default -> dateStr.replaceAll("\\D", "");
         };
     }
@@ -159,9 +173,12 @@ public class McpFlightService {
      */
     private String resolveAirportId(String input, List<AirPortDto> airports) {
         return airports.stream()
+                // 공항명에 입력값이 포함되거나, 입력값 자체가 이미 공항 코드와 일치하면 매치
                 .filter(a -> a.airportName().contains(input) || a.airportId().equalsIgnoreCase(input))
+                // 매치된 공항의 코드만 추출
                 .map(AirPortDto::airportId)
                 .findFirst()
+                // 일치하는 공항이 없으면 입력값을 코드로 간주하고 그대로 반환
                 .orElse(input);
     }
 }
