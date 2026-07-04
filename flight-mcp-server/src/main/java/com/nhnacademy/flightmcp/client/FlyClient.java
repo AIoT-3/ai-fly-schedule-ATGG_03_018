@@ -94,6 +94,7 @@ public class FlyClient {
                 .retrieve();
 
         String result = responseSpec.body(String.class);
+        log.info("airport body: {}", result);
         List<AirPortDto> airPortList = new ArrayList<>();
 
         try {
@@ -137,6 +138,7 @@ public class FlyClient {
                 .retrieve();
 
         String result = responseSpec.body(String.class);
+        log.info("schedule body: {}", result);
         List<FlyScheduleDto> flyScheduleDtoList = new ArrayList<>();
 
         try {
@@ -146,7 +148,7 @@ public class FlyClient {
             for (int i = 0; i < itemNode.size(); i++) {
                 JsonNode v = itemNode.get(i);
                 flyScheduleDtoList.add(new FlyScheduleDto(
-                        v.get("airlineNm").asText(),
+                        v.get("airlineNm").asString(),
                         v.get("arrAirportNm").asText(),
                         v.get("arrPlandTime").asText(),
                         v.get("depAirportNm").asText(),
